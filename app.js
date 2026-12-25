@@ -174,6 +174,38 @@ function renderExcerpt(excerpt, citation) {
   `;
 }
 
+function renderRefTable(q, kind = 'mcq') {
+  if (typeof getRefTableForQuestion !== 'function') return '';
+  const ref = getRefTableForQuestion(q, kind);
+  if (!ref || !ref.table) return '';
+  const { table, highlightRow } = ref;
+
+  let rowsHtml = '';
+  table.rows.forEach((row, rIdx) => {
+    const isHl = rIdx === highlightRow;
+    rowsHtml += `<tr class="${isHl ? 'ref-row-highlight' : ''}">`;
+    row.forEach((cell, cIdx) => {
+      if (cell === '__COLSPAN__') return;
+      const isColspan = row[cIdx + 1] === '__COLSPAN__';
+      const content = cIdx === 0 ? `<strong>${escapeHtml(cell)}</strong>` : escapeHtml(cell);
+      rowsHtml += `<td${isColspan ? ' colspan="2"' : ''} style="${cIdx > 0 ? 'text-align:left;' : ''}">${content}</td>`;
+    });
+    rowsHtml += '</tr>';
+  });
+
+  return `
+    <details class="ref-table-box" open>
+      <summary class="ref-table-summary">📊 Bảng hệ thống kiến thức: ${escapeHtml(table.title)}</summary>
+      <div class="data-table-wrap" style="margin:0.55rem 0 0;">
+        <table class="data-table ref-data-table">
+          <thead><tr>${table.headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
+          <tbody>${rowsHtml}</tbody>
+        </table>
+      </div>
+    </details>
+  `;
+}
+
 // ==========================================
 // NAVIGATION
 // ==========================================
@@ -763,6 +795,7 @@ function buildPracticeMcqCard(q, desktopMode = false) {
           ${isCorrect ? '✅ Chính xác!' : `❌ Chưa chính xác — Đáp án đúng là ${correctDisplayLetter}`}
         </div>
         <div class="explanation-body">${escapeHtml(q.explanation)}</div>
+        ${renderRefTable(q, 'mcq')}
       </div>
     `;
   }
@@ -858,6 +891,7 @@ function buildPracticeTfCard(q, desktopMode = false) {
       <div class="explanation-box ${rightCount === 4 ? 'correct-box' : ''}">
         <div class="explanation-title">Kết quả: Đúng ${rightCount}/4 ý (+${pts}đ)</div>
         <ul class="tf-exp-list">${expItems}</ul>
+        ${renderRefTable(q, 'tf')}
       </div>
     `;
   }
@@ -1106,6 +1140,7 @@ function renderExam() {
         <div class="explanation-box ${ok ? 'correct-box' : 'wrong-box'}">
           <div class="explanation-title">${ok ? '✅ Đúng (+0,25đ)' : `❌ Sai — Đáp án đúng: ${correctDisplayLetter}`}</div>
           <div class="explanation-body">${escapeHtml(q.explanation)}</div>
+          ${renderRefTable(q, 'mcq')}
         </div>
       `;
     }
@@ -1191,6 +1226,7 @@ function renderExam() {
         <div class="explanation-box ${rightCount === 4 ? 'correct-box' : ''}">
           <div class="explanation-title">Đúng ${rightCount}/4 ý (+${pts}đ)</div>
           <ul class="tf-exp-list">${items}</ul>
+          ${renderRefTable(q, 'tf')}
         </div>
       `;
     }

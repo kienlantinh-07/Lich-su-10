@@ -1089,3 +1089,73 @@ const STUDY_TIPS = [
     ]
   }
 ];
+
+const QUICK_REF_TABLES = {
+  vanhoa: {
+    title: 'Phân biệt nhanh: Văn hóa & Văn minh',
+    headers: ['Khái niệm', 'Bản chất & Đặc trưng', 'Tiêu chuẩn nhận diện'],
+    rows: [
+      ['Văn hóa', 'Tổng thể những giá trị vật chất và tinh thần mà con người sáng tạo ra trong quá trình lịch sử.', 'Xuất hiện đồng thời với sự xuất hiện của loài người.'],
+      ['Văn minh', 'Trạng thái tiến bộ cả về vật chất và tinh thần của xã hội loài người (trạng thái phát triển cao của văn hóa).', 'Có chữ viết, nhà nước, đô thị và sự phát triển của kỹ thuật.']
+    ]
+  },
+  vanminh: {
+    title: 'So sánh nhanh: Các nền văn minh phương Đông & phương Tây',
+    headers: ['Nền văn minh', 'Cơ sở / Lưu vực', 'Chữ viết & Chữ số', 'Thành tựu tiêu biểu'],
+    rows: [
+      ['Ai Cập cổ đại', 'Sông Nin', 'Chữ tượng hình (trên giấy pa-pi-rút); hệ thập tiến vị; số π ≈ 3,1416', 'Kim tự tháp Kê-ốp, Tượng Nhân sư, tục ướp xác, sùng bái tự nhiên'],
+      ['Trung Quốc cổ - trung đại', 'Hoàng Hà & Trường Giang', 'Giáp cốt văn (trên mai rùa, xương thú); Tổ Xung Chi tính π đến 7 chữ số thập phân', '4 phát minh kĩ thuật (giấy, in, la bàn, thuốc súng), lịch thời Thương (thêm tháng nhuận), Bản thảo cương mục'],
+      ['Ấn Độ cổ - trung đại', 'Sông Ấn & sông Hằng', 'Chữ Bra-mi, chữ Phạn; sáng tạo 10 chữ số (0–9)', 'Quê hương Hin-đu giáo và Phật giáo; Đỉnh trụ cột đá A-sô-ca (quốc huy Ấn Độ)'],
+      ['Hy Lạp - La Mã cổ đại', 'Địa Trung Hải', 'Hệ chữ cái A, B, C (La-tinh) và chữ số La Mã (I, II, III…)', 'Sử thi I-li-át, Ô-đi-xê; Sử gia Hê-rô-đốt, Tuy-xi-dít; Đền Pác-tê-nông, Đấu trường Cô-li-dê; Dương lịch (365 ngày ¼); Đại hội Ô-lim-píc (776 TCN); Cơ Đốc giáo']
+    ]
+  },
+  cmcn: {
+    title: 'So sánh nhanh: Hai cuộc Cách mạng công nghiệp thời cận đại',
+    headers: ['Tiêu chí', 'Cách mạng công nghiệp lần thứ nhất', 'Cách mạng công nghiệp lần thứ hai'],
+    rows: [
+      ['Thời gian & Khởi đầu', 'Giữa thế kỉ XVIII – giữa thế kỉ XIX · Khởi đầu tại Anh', 'Giữa thế kỉ XIX – đầu thế kỉ XX · Khởi đầu tại Mỹ, Đức'],
+      ['Đặc trưng sản xuất', 'Chuyển từ lao động thủ công sang cơ khí hóa', 'Chuyển từ cơ khí hóa sang điện khí hóa'],
+      ['Thành tựu tiêu biểu', 'Máy kéo sợi Gien-ni (Giêm Ha-gri-vơ, 1764); Máy hơi nước (Giêm Oát, 1784); Đầu máy xe lửa (Tơ-re-vi-thích, 1804); Tàu thủy hơi nước (Phơn-tơn, 1807)', 'Động cơ điện (Pha-ra-đây, 1821); Bóng đèn sợi đốt (Ê-đi-xơn, 1879); Điện xoay chiều (Tét-la); Động cơ đốt trong; Ô tô phổ biến (Hen-ri Pho); Máy bay (anh em nhà Rai, 1903); Lò cao luyện kim'],
+      ['Tác động xã hội', 'Hình thành nhiều trung tâm công nghiệp, thành thị đông dân; hình thành 2 giai cấp đối kháng là tư sản và vô sản, làm nảy sinh phong trào đấu tranh của giai cấp công nhân.', '__COLSPAN__']
+    ]
+  }
+};
+
+function getRefTableForQuestion(q, kind = 'mcq') {
+  if (!q) return null;
+  if (kind === 'mcq') {
+    if (q.id >= 1 && q.id <= 4) {
+      return { table: QUICK_REF_TABLES.vanhoa, highlightRow: q.id <= 2 ? 0 : 1 };
+    }
+    if (q.id >= 5 && q.id <= 13) {
+      return { table: QUICK_REF_TABLES.vanminh, highlightRow: 0 };
+    }
+    if ((q.id >= 14 && q.id <= 17) || q.id === 23) {
+      return { table: QUICK_REF_TABLES.vanminh, highlightRow: 1 };
+    }
+    if (q.id >= 18 && q.id <= 22) {
+      return { table: QUICK_REF_TABLES.vanminh, highlightRow: 2 };
+    }
+    if (q.id >= 24 && q.id <= 30) {
+      return { table: QUICK_REF_TABLES.vanminh, highlightRow: 3 };
+    }
+    if (q.topic === 'bai6') {
+      let row = 2;
+      if ([31, 37, 38].includes(q.id)) row = 0;
+      else if (q.id === 50) row = 3;
+      return { table: QUICK_REF_TABLES.cmcn, highlightRow: row };
+    }
+  } else if (kind === 'tf') {
+    if (q.topic === 'bai5') {
+      return { table: QUICK_REF_TABLES.vanminh, highlightRow: 3 };
+    }
+    if (q.topic === 'bai6') {
+      let row = 2;
+      if (q.id === 3) row = 1;
+      else if (q.id === 4) row = 0;
+      return { table: QUICK_REF_TABLES.cmcn, highlightRow: row };
+    }
+  }
+  return null;
+}
+

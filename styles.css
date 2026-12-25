@@ -1753,3 +1753,54 @@ body {
   }
 }
 
+/* Inline knowledge reference table in explanations */
+.ref-table-box {
+  margin-top: 0.85rem;
+  padding-top: 0.7rem;
+  border-top: 1px dashed rgba(154, 52, 18, 0.25);
+}
+
+.ref-table-summary {
+  cursor: pointer;
+  font-weight: 700;
+  font-size: 0.86rem;
+  color: var(--primary-dark);
+  user-select: none;
+  list-style: none;
+}
+
+.ref-table-summary::-webkit-details-marker {
+  display: none;
+}
+
+.ref-table-summary::after {
+  content: ' ▾';
+  font-size: 0.8rem;
+  opacity: 0.75;
+}
+
+.ref-table-box:not([open]) .ref-table-summary::after {
+  content: ' ▸';
+}
+
+.ref-data-table {
+  font-size: 0.82rem;
+  background: #ffffff;
+}
+
+.ref-data-table th,
+.ref-data-table td {
+  padding: 0.45rem 0.6rem;
+  line-height: 1.45;
+}
+
+.ref-row-highlight {
+  background: #fef3c7 !important;
+}
+
+.ref-row-highlight td {
+  color: #7c2d12;
+  font-weight: 500;
+}
+
+
