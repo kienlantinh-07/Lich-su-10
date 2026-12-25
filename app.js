@@ -4,9 +4,15 @@
 const PRACTICE_STORAGE_KEY = 'su10_practice_v1';
 const EXAM_HISTORY_KEY = 'su10_exam_history_v1';
 
+const desktopPracticeMQ = window.matchMedia('(min-width: 901px)');
+function isDesktopPracticeMode() {
+  return desktopPracticeMQ.matches;
+}
+
 const state = {
   currentView: 'practice',
   practicePart: 'mcq', // 'mcq' | 'tf' | 'essay'
+  practiceIndex: 0,
   topicFilter: 'all',
   retryWrongMode: false,
   retryIds: [],
@@ -221,6 +227,7 @@ document.querySelectorAll('.nav-btn').forEach(btn => {
 document.querySelectorAll('#practice-subtabs .sub-tab').forEach(tab => {
   tab.addEventListener('click', () => {
     state.practicePart = tab.dataset.part;
+    state.practiceIndex = 0;
     state.retryWrongMode = false;
     state.retryIds = [];
     document.querySelectorAll('#practice-subtabs .sub-tab').forEach(t => t.classList.toggle('active', t === tab));
@@ -230,6 +237,7 @@ document.querySelectorAll('#practice-subtabs .sub-tab').forEach(tab => {
 
 document.getElementById('topic-filter').addEventListener('change', (e) => {
   state.topicFilter = e.target.value;
+  state.practiceIndex = 0;
   state.retryWrongMode = false;
   state.retryIds = [];
   renderPractice();
@@ -241,6 +249,7 @@ document.getElementById('btn-shuffle-options').addEventListener('click', () => {
 });
 
 document.getElementById('btn-reset-practice').addEventListener('click', () => {
+  state.practiceIndex = 0;
   state.retryWrongMode = false;
   state.retryIds = [];
   if (state.practicePart === 'mcq') {
@@ -282,6 +291,7 @@ function getWrongIdsForPart(part, respectTopicFilter = true) {
 function startRetryWrongMode(part, ids) {
   if (!ids || ids.length === 0) return;
   state.practicePart = part;
+  state.practiceIndex = 0;
   state.retryWrongMode = true;
   state.retryIds = [...ids];
   ids.forEach(id => {
@@ -301,6 +311,7 @@ function startRetryWrongMode(part, ids) {
 
 document.getElementById('btn-retry-wrong').addEventListener('click', () => {
   if (state.retryWrongMode) {
+    state.practiceIndex = 0;
     state.retryWrongMode = false;
     state.retryIds = [];
     renderPractice();
@@ -380,6 +391,143 @@ function updatePracticeStats() {
   updateRetryButton();
 }
 
+function getCurrentPracticeList() {
+  if (state.practicePart === 'mcq') {
+    let list = getFilteredList(MCQ_QUESTIONS);
+    if (state.retryWrongMode) list = list.filter(q => state.retryIds.includes(q.id));
+    return list;
+  }
+  if (state.practicePart === 'tf') {
+    let list = getFilteredList(TF_QUESTIONS);
+    if (state.retryWrongMode) list = list.filter(q => state.retryIds.includes(q.id));
+    return list;
+  }
+  return getFilteredList(ESSAY_QUESTIONS);
+}
+
+function getPracticeQuestionStatus(q) {
+  if (state.practicePart === 'mcq') {
+    const ans = state.mcqAnswers[q.id];
+    if (!ans) return 'unanswered';
+    return ans === q.answer ? 'correct' : 'wrong';
+  }
+  if (state.practicePart === 'tf') {
+    if (!state.tfRevealed[q.id]) return 'unanswered';
+    const userAns = state.tfAnswers[q.id] || {};
+    const allRight = q.statements.every(st => userAns[st.key] === st.answer);
+    return allRight ? 'correct' : 'wrong';
+  }
+  return state.essayMemorized[q.id] ? 'correct' : 'unanswered';
+}
+
+function buildPracticeSidebar(list) {
+  const sidebar = document.createElement('aside');
+  sidebar.className = 'practice-sidebar';
+
+  let doneCount = 0, correctCount = 0, wrongCount = 0;
+  list.forEach(q => {
+    const st = getPracticeQuestionStatus(q);
+    if (st === 'correct') { doneCount++; correctCount++; }
+    else if (st === 'wrong') { doneCount++; wrongCount++; }
+  });
+
+  const isEssay = state.practicePart === 'essay';
+  const summaryText = isEssay
+    ? `${doneCount}/${list.length} đã thuộc`
+    : `${doneCount}/${list.length} (Đúng ${correctCount} · Sai ${wrongCount})`;
+
+  const legendHtml = isEssay
+    ? `
+      <span class="legend-item"><span class="legend-dot dot-correct"></span>Đã thuộc</span>
+      <span class="legend-item"><span class="legend-dot dot-unanswered"></span>Chưa thuộc</span>
+    `
+    : `
+      <span class="legend-item"><span class="legend-dot dot-correct"></span>Đúng</span>
+      <span class="legend-item"><span class="legend-dot dot-wrong"></span>Sai</span>
+      <span class="legend-item"><span class="legend-dot dot-unanswered"></span>Chưa làm</span>
+    `;
+
+  const btnsHtml = list.map((q, idx) => {
+    const st = getPracticeQuestionStatus(q);
+    let cls = 'p-nav-btn';
+    if (st === 'correct') cls += ' status-correct';
+    else if (st === 'wrong') cls += ' status-wrong';
+    if (idx === state.practiceIndex) cls += ' is-current';
+    return `<button class="${cls}" data-idx="${idx}" title="Câu ${q.id}">${q.id}</button>`;
+  }).join('');
+
+  sidebar.innerHTML = `
+    <div class="sidebar-head">
+      <div class="sidebar-title">Danh sách câu hỏi</div>
+      <div class="sidebar-summary">${summaryText}</div>
+    </div>
+    <div class="sidebar-legend">${legendHtml}</div>
+    <div class="practice-nav-grid">${btnsHtml}</div>
+  `;
+
+  sidebar.querySelectorAll('.p-nav-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.practiceIndex = Number(btn.dataset.idx);
+      renderPractice();
+    });
+  });
+
+  return sidebar;
+}
+
+function attachDesktopCardChrome(card, list, idx) {
+  const hintBar = document.createElement('div');
+  hintBar.className = 'shortcut-hint-bar';
+  let keysHtml = '';
+  if (state.practicePart === 'mcq') {
+    keysHtml = `
+      <span>Phím tắt:</span>
+      <span class="kbd-hint">1</span>–<span class="kbd-hint">4</span> / <span class="kbd-hint">A</span>–<span class="kbd-hint">D</span> Chọn đáp án
+      · <span class="kbd-hint">←</span>/<span class="kbd-hint">→</span> Chuyển câu
+    `;
+  } else if (state.practicePart === 'tf') {
+    keysHtml = `
+      <span>Phím tắt:</span>
+      <span class="kbd-hint">1</span>/<span class="kbd-hint">D</span> Đúng
+      · <span class="kbd-hint">2</span>/<span class="kbd-hint">S</span> Sai
+      · <span class="kbd-hint">←</span>/<span class="kbd-hint">→</span> Chuyển câu
+    `;
+  } else {
+    keysHtml = `
+      <span>Phím tắt:</span>
+      <span class="kbd-hint">Space</span> Hiện/Ẩn đáp án
+      · <span class="kbd-hint">M</span> Đã thuộc
+      · <span class="kbd-hint">←</span>/<span class="kbd-hint">→</span> Chuyển câu
+    `;
+  }
+  hintBar.innerHTML = `
+    <span class="practice-counter">Câu ${idx + 1} / ${list.length}</span>
+    <div class="shortcut-keys">${keysHtml}</div>
+  `;
+  card.prepend(hintBar);
+
+  const footer = document.createElement('div');
+  footer.className = 'practice-card-footer';
+  footer.innerHTML = `
+    <button class="btn btn-outline btn-prev-q" ${idx <= 0 ? 'disabled' : ''}>← Câu trước</button>
+    <span class="practice-counter">Câu ${idx + 1} / ${list.length}</span>
+    <button class="btn btn-primary btn-next-q" ${idx >= list.length - 1 ? 'disabled' : ''}>Câu tiếp theo →</button>
+  `;
+  footer.querySelector('.btn-prev-q').addEventListener('click', () => {
+    if (state.practiceIndex > 0) {
+      state.practiceIndex--;
+      renderPractice();
+    }
+  });
+  footer.querySelector('.btn-next-q').addEventListener('click', () => {
+    if (state.practiceIndex < list.length - 1) {
+      state.practiceIndex++;
+      renderPractice();
+    }
+  });
+  card.appendChild(footer);
+}
+
 function renderPractice() {
   const container = document.getElementById('practice-list');
   container.innerHTML = '';
@@ -393,30 +541,17 @@ function renderPractice() {
     `;
     container.appendChild(banner);
     banner.querySelector('#btn-exit-retry').addEventListener('click', () => {
+      state.practiceIndex = 0;
       state.retryWrongMode = false;
       state.retryIds = [];
       renderPractice();
     });
   }
 
-  if (state.practicePart === 'mcq') {
-    let list = getFilteredList(MCQ_QUESTIONS);
-    if (state.retryWrongMode) list = list.filter(q => state.retryIds.includes(q.id));
-    if (list.length === 0) {
-      container.innerHTML = `<div class="q-card"><p style="color:var(--text-muted);">Không có câu hỏi nào trong bài học đã chọn.</p></div>`;
-    } else {
-      list.forEach(q => container.appendChild(buildPracticeMcqCard(q)));
-    }
-  } else if (state.practicePart === 'tf') {
-    let list = getFilteredList(TF_QUESTIONS);
-    if (state.retryWrongMode) list = list.filter(q => state.retryIds.includes(q.id));
-    if (list.length === 0) {
-      container.innerHTML = `<div class="q-card"><p style="color:var(--text-muted);">Không có câu hỏi Đúng/Sai nào cho bài học đã chọn (Đề cương có câu Đúng/Sai ở Bài 5 và Bài 6).</p></div>`;
-    } else {
-      list.forEach(q => container.appendChild(buildPracticeTfCard(q)));
-    }
-  } else if (state.practicePart === 'essay') {
-    const list = getFilteredList(ESSAY_QUESTIONS);
+  const list = getCurrentPracticeList();
+  const desktopMode = isDesktopPracticeMode();
+
+  if (state.practicePart === 'essay') {
     const bar = document.createElement('div');
     bar.className = 'essay-toolbar';
     bar.innerHTML = `
@@ -435,25 +570,66 @@ function renderPractice() {
       state.essayRevealed = {};
       renderPractice();
     });
+  }
 
-    if (list.length === 0) {
-      const empty = document.createElement('div');
-      empty.className = 'q-card';
-      empty.innerHTML = `<p style="color:var(--text-muted);">Không có câu hỏi Tự luận nào cho bài học đã chọn (Đề cương có câu Tự luận ở Bài 5 và Bài 6).</p>`;
-      container.appendChild(empty);
-    } else {
-      list.forEach(q => container.appendChild(buildPracticeEssayCard(q)));
-    }
+  if (list.length === 0) {
+    const empty = document.createElement('div');
+    empty.className = 'q-card';
+    const msg = state.practicePart === 'mcq'
+      ? 'Không có câu hỏi nào trong bài học đã chọn.'
+      : state.practicePart === 'tf'
+        ? 'Không có câu hỏi Đúng/Sai nào cho bài học đã chọn (Đề cương có câu Đúng/Sai ở Bài 5 và Bài 6).'
+        : 'Không có câu hỏi Tự luận nào cho bài học đã chọn (Đề cương có câu Tự luận ở Bài 5 và Bài 6).';
+    empty.innerHTML = `<p style="color:var(--text-muted);">${msg}</p>`;
+    container.appendChild(empty);
+    updatePracticeStats();
+    return;
+  }
 
-    if (state.topicFilter === 'all') {
+  if (desktopMode) {
+    if (state.practiceIndex < 0) state.practiceIndex = 0;
+    if (state.practiceIndex >= list.length) state.practiceIndex = list.length - 1;
+
+    const split = document.createElement('div');
+    split.className = 'practice-split-layout';
+
+    const mainCol = document.createElement('div');
+    mainCol.className = 'practice-main-col';
+
+    const currentQ = list[state.practiceIndex];
+    let card;
+    if (state.practicePart === 'mcq') card = buildPracticeMcqCard(currentQ, true);
+    else if (state.practicePart === 'tf') card = buildPracticeTfCard(currentQ, true);
+    else card = buildPracticeEssayCard(currentQ, true);
+
+    attachDesktopCardChrome(card, list, state.practiceIndex);
+    mainCol.appendChild(card);
+
+    split.appendChild(mainCol);
+    split.appendChild(buildPracticeSidebar(list));
+    container.appendChild(split);
+
+    if (state.practicePart === 'essay' && state.topicFilter === 'all') {
       container.appendChild(buildStudyTipsCard());
+    }
+  } else {
+    // Mobile: giữ nguyên danh sách cuộn dọc như cũ
+    if (state.practicePart === 'mcq') {
+      list.forEach(q => container.appendChild(buildPracticeMcqCard(q, false)));
+    } else if (state.practicePart === 'tf') {
+      list.forEach(q => container.appendChild(buildPracticeTfCard(q, false)));
+    } else {
+      list.forEach(q => container.appendChild(buildPracticeEssayCard(q, false)));
+      if (state.topicFilter === 'all') {
+        container.appendChild(buildStudyTipsCard());
+      }
     }
   }
 
   updatePracticeStats();
 }
 
-function buildPracticeEssayCard(q) {
+function buildPracticeEssayCard(q, desktopMode = false) {
   const card = document.createElement('div');
   const isMemorized = Boolean(state.essayMemorized[q.id]);
   const isRevealed = Boolean(state.essayRevealed[q.id]);
@@ -518,7 +694,8 @@ function buildPracticeEssayCard(q) {
 
   card.querySelector('.btn-toggle-essay').addEventListener('click', () => {
     state.essayRevealed[q.id] = !isRevealed;
-    card.replaceWith(buildPracticeEssayCard(q));
+    if (desktopMode) renderPractice();
+    else card.replaceWith(buildPracticeEssayCard(q, false));
   });
 
   card.querySelector('.btn-toggle-memorized').addEventListener('click', () => {
@@ -528,8 +705,11 @@ function buildPracticeEssayCard(q) {
       state.essayMemorized[q.id] = true;
     }
     savePracticeState();
-    card.replaceWith(buildPracticeEssayCard(q));
-    updatePracticeStats();
+    if (desktopMode) renderPractice();
+    else {
+      card.replaceWith(buildPracticeEssayCard(q, false));
+      updatePracticeStats();
+    }
   });
 
   return card;
@@ -553,7 +733,7 @@ function buildStudyTipsCard() {
   return card;
 }
 
-function buildPracticeMcqCard(q) {
+function buildPracticeMcqCard(q, desktopMode = false) {
   const card = document.createElement('div');
   card.className = 'q-card';
   const chosen = state.mcqAnswers[q.id];
@@ -562,13 +742,16 @@ function buildPracticeMcqCard(q) {
   const { items, correctDisplayLetter } = getMcqDisplayOptions(q, state.mcqOrders[q.id]);
 
   let optionsHtml = '<div class="mcq-options">';
-  items.forEach(item => {
-    let cls = 'mcq-opt';
+  items.forEach((item, idx) => {
+    let cls = desktopMode ? 'mcq-opt has-keycap' : 'mcq-opt';
     if (isAnswered) {
       if (item.origLetter === q.answer) cls += ' correct';
       else if (item.origLetter === chosen && chosen !== q.answer) cls += ' wrong';
     }
-    optionsHtml += `<button class="${cls}" data-orig-letter="${item.origLetter}" ${isAnswered ? 'disabled' : ''}>${escapeHtml(item.text)}</button>`;
+    const labelHtml = desktopMode
+      ? `<span class="opt-keycap">${idx + 1}</span><span>${escapeHtml(item.text)}</span>`
+      : escapeHtml(item.text);
+    optionsHtml += `<button class="${cls}" data-orig-letter="${item.origLetter}" ${isAnswered ? 'disabled' : ''}>${labelHtml}</button>`;
   });
   optionsHtml += '</div>';
 
@@ -600,9 +783,12 @@ function buildPracticeMcqCard(q) {
       btn.addEventListener('click', () => {
         state.mcqAnswers[q.id] = btn.dataset.origLetter;
         savePracticeState();
-        const newCard = buildPracticeMcqCard(q);
-        card.replaceWith(newCard);
-        updatePracticeStats();
+        if (desktopMode) renderPractice();
+        else {
+          const newCard = buildPracticeMcqCard(q, false);
+          card.replaceWith(newCard);
+          updatePracticeStats();
+        }
       });
     });
   }
@@ -610,12 +796,13 @@ function buildPracticeMcqCard(q) {
   return card;
 }
 
-function buildPracticeTfCard(q) {
+function buildPracticeTfCard(q, desktopMode = false) {
   const card = document.createElement('div');
   card.className = 'q-card';
   const userAns = state.tfAnswers[q.id] || {};
   const revealed = Boolean(state.tfRevealed[q.id]);
   const selectedCount = Object.keys(userAns).length;
+  const nextUnanswered = !revealed ? q.statements.find(st => userAns[st.key] === undefined) : null;
 
   let stmtsHtml = '<div class="tf-list">';
   q.statements.forEach(st => {
@@ -634,6 +821,9 @@ function buildPracticeTfCard(q) {
         if (val === false) btnFalseCls += ' wrong-choice';
       }
     } else {
+      if (desktopMode && nextUnanswered && nextUnanswered.key === st.key) {
+        rowCls += ' tf-next-focus';
+      }
       if (val === true) btnTrueCls += ' selected';
       if (val === false) btnFalseCls += ' selected';
     }
@@ -693,14 +883,103 @@ function buildPracticeTfCard(q) {
           state.tfRevealed[q.id] = true;
         }
         savePracticeState();
-        const newCard = buildPracticeTfCard(q);
-        card.replaceWith(newCard);
-        updatePracticeStats();
+        if (desktopMode) renderPractice();
+        else {
+          const newCard = buildPracticeTfCard(q, false);
+          card.replaceWith(newCard);
+          updatePracticeStats();
+        }
       });
     });
   }
 
   return card;
+}
+
+// ==========================================
+// DESKTOP KEYBOARD SHORTCUTS & VIEWPORT SYNC
+// ==========================================
+document.addEventListener('keydown', (e) => {
+  if (state.currentView !== 'practice' || !isDesktopPracticeMode()) return;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+
+  const list = getCurrentPracticeList();
+  if (list.length === 0) return;
+
+  if (e.key === 'ArrowLeft') {
+    if (state.practiceIndex > 0) {
+      e.preventDefault();
+      state.practiceIndex--;
+      renderPractice();
+    }
+    return;
+  }
+
+  if (e.key === 'ArrowRight') {
+    if (state.practiceIndex < list.length - 1) {
+      e.preventDefault();
+      state.practiceIndex++;
+      renderPractice();
+    }
+    return;
+  }
+
+  const currentQ = list[state.practiceIndex];
+  if (!currentQ) return;
+  const k = e.key.toLowerCase();
+
+  if (state.practicePart === 'mcq') {
+    if (state.mcqAnswers[currentQ.id]) return;
+    const keyToIdx = { '1': 0, '2': 1, '3': 2, '4': 3, 'a': 0, 'b': 1, 'c': 2, 'd': 3 };
+    if (keyToIdx[k] !== undefined) {
+      e.preventDefault();
+      const { items } = getMcqDisplayOptions(currentQ, state.mcqOrders[currentQ.id]);
+      const chosenItem = items[keyToIdx[k]];
+      if (chosenItem) {
+        state.mcqAnswers[currentQ.id] = chosenItem.origLetter;
+        savePracticeState();
+        renderPractice();
+      }
+    }
+  } else if (state.practicePart === 'tf') {
+    if (state.tfRevealed[currentQ.id]) return;
+    let val = null;
+    if (k === '1' || k === 'd') val = true;
+    else if (k === '2' || k === 's') val = false;
+    if (val !== null) {
+      e.preventDefault();
+      if (!state.tfAnswers[currentQ.id]) state.tfAnswers[currentQ.id] = {};
+      const nextSt = currentQ.statements.find(st => state.tfAnswers[currentQ.id][st.key] === undefined);
+      if (nextSt) {
+        state.tfAnswers[currentQ.id][nextSt.key] = val;
+        if (Object.keys(state.tfAnswers[currentQ.id]).length === currentQ.statements.length) {
+          state.tfRevealed[currentQ.id] = true;
+        }
+        savePracticeState();
+        renderPractice();
+      }
+    }
+  } else if (state.practicePart === 'essay') {
+    if (e.key === ' ' || e.key === 'Enter') {
+      e.preventDefault();
+      state.essayRevealed[currentQ.id] = !state.essayRevealed[currentQ.id];
+      renderPractice();
+    } else if (k === 'm') {
+      e.preventDefault();
+      if (state.essayMemorized[currentQ.id]) delete state.essayMemorized[currentQ.id];
+      else state.essayMemorized[currentQ.id] = true;
+      savePracticeState();
+      renderPractice();
+    }
+  }
+});
+
+if (typeof desktopPracticeMQ.addEventListener === 'function') {
+  desktopPracticeMQ.addEventListener('change', () => {
+    if (state.currentView === 'practice') renderPractice();
+  });
 }
 
 // ==========================================
