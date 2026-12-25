@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ôn tập & Thi thử Lịch Sử 10 - Cuối Kì I</title>
+  <link rel="stylesheet" href="styles.css?v=1" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div class="brand">
+          <div class="brand-icon">🏛️</div>
+          <div>
+            <h1>Ôn tập Lịch Sử 10 — Cuối Kì I</h1>
+            <p>Theo Hướng dẫn ôn tập KTCK I năm học 2026 – 2027</p>
+          </div>
+        </div>
+        <button id="btn-menu-toggle" class="menu-toggle" aria-label="Mở menu điều hướng" aria-expanded="false">☰</button>
+      </div>
+      <nav class="main-nav" id="main-nav">
+        <button class="nav-btn active" data-view="practice">📚 Ôn tập Đề cương</button>
+        <button class="nav-btn" data-view="exam">📝 Thi thử Cuối kì</button>
+        <button class="nav-btn" data-view="stats">📈 Thống kê</button>
+        <button class="nav-btn" data-view="summary">🗺️ Trọng tâm & Cấu trúc</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- VIEW 1: ÔN TẬP ĐỀ CƯƠNG -->
+    <section id="view-practice">
+      <div class="toolbar">
+        <div class="sub-tabs" id="practice-subtabs">
+          <button class="sub-tab active" data-part="mcq">Phần I: Trắc nghiệm (50 câu)</button>
+          <button class="sub-tab" data-part="tf">Phần II: Đúng / Sai (6 câu)</button>
+          <button class="sub-tab" data-part="essay">Phần III: Tự luận (6 câu)</button>
+        </div>
+        <div class="filter-group">
+          <select id="topic-filter" class="select-control" aria-label="Lọc theo bài học">
+            <option value="all">Tất cả bài học</option>
+            <option value="bai4">Bài 4: Văn minh phương Đông</option>
+            <option value="bai5">Bài 5: Văn minh phương Tây</option>
+            <option value="bai6">Bài 6: Cách mạng công nghiệp</option>
+          </select>
+          <button id="btn-shuffle-options" class="btn btn-outline" title="Xáo trộn thứ tự các phương án A, B, C, D">🔀 Xáo đáp án</button>
+          <button id="btn-retry-wrong" class="btn btn-warning-outline" disabled>🔁 Làm lại câu sai (0)</button>
+          <button id="btn-reset-practice" class="btn btn-outline">↺ Làm lại phần này</button>
+        </div>
+      </div>
+
+      <div class="stats-bar" id="practice-stats">
+        <div class="stats-items">
+          <span class="stat-pill">Đã làm: <span id="stat-done">0</span>/<span id="stat-total">0</span></span>
+          <span class="stat-pill correct">✓ Đúng: <span id="stat-correct">0</span></span>
+          <span class="stat-pill wrong">✗ Sai: <span id="stat-wrong">0</span></span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="practice-progress"></div>
+        </div>
+      </div>
+
+      <div id="practice-list"></div>
+    </section>
+
+    <!-- VIEW 2: THI THỬ CUỐI KÌ -->
+    <section id="view-exam" class="hidden">
+      <div id="exam-home-screen">
+        <div id="exam-start-screen" class="exam-intro">
+          <h2>Đề Thi Thử Cuối Kì I — Lịch Sử 10</h2>
+          <p>Đề thi được sinh ngẫu nhiên từ ngân hàng đề cương ôn tập, bám sát cấu trúc đề kiểm tra mới của Bộ GD&amp;ĐT (phần Trắc nghiệm <strong>7,0 điểm</strong>; bỏ qua phần Tự luận 3,0 điểm).</p>
+
+          <div class="exam-spec-grid">
+            <div class="spec-card">
+              <h4>Phần I: Trắc nghiệm</h4>
+              <div class="spec-val">12 câu (3,0 điểm)</div>
+              <div class="spec-sub">5 câu Bài 4 · 2 câu Bài 5 · 5 câu Bài 6 (0,25đ/câu)</div>
+            </div>
+            <div class="spec-card">
+              <h4>Phần II: Đúng / Sai</h4>
+              <div class="spec-val">4 câu / 16 ý (4,0 điểm)</div>
+              <div class="spec-sub">1 ý: 0,1đ · 2 ý: 0,25đ · 3 ý: 0,5đ · 4 ý: 1,0đ</div>
+            </div>
+          </div>
+
+          <button id="btn-start-exam" class="btn btn-primary" style="padding: 0.75rem 1.8rem; font-size: 1rem;">
+            ▶ Bắt đầu làm đề thi thử (35 phút)
+          </button>
+        </div>
+
+        <div id="exam-history-section" class="matrix-card" style="max-width: 760px; margin: 1.5rem auto 0;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.75rem;flex-wrap:wrap;margin-bottom:0.85rem;">
+            <h2 style="margin-bottom:0;">📜 Lịch sử các đề đã làm</h2>
+            <button id="btn-clear-history" class="btn btn-outline hidden" style="padding:0.35rem 0.75rem;font-size:0.82rem;">🗑️ Xóa tất cả</button>
+          </div>
+          <div id="exam-history-list"></div>
+        </div>
+      </div>
+
+      <div id="exam-active-screen" class="hidden">
+        <div id="exam-result-banner" class="result-banner hidden"></div>
+        <div class="exam-layout">
+          <div id="exam-questions-container"></div>
+          <aside class="exam-sidebar">
+            <div class="timer-box">
+              <div class="timer-label" id="exam-timer-label">Thời gian còn lại</div>
+              <div class="timer-val" id="exam-timer">35:00</div>
+            </div>
+            <div id="exam-nav-panel"></div>
+            <div style="margin-top: 1.25rem; display: flex; flex-direction: column; gap: 0.5rem;">
+              <button id="btn-submit-exam" class="btn btn-primary" style="width: 100%;">✓ Nộp bài &amp; Chấm điểm</button>
+              <button id="btn-new-exam" class="btn btn-outline" style="width: 100%;">🎲 Tạo đề thi mới</button>
+              <button id="btn-back-exam-history" class="btn btn-outline" style="width: 100%;">📜 Lịch sử các đề đã làm</button>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: THỐNG KÊ CHI TIẾT -->
+    <section id="view-stats" class="hidden">
+      <div id="stats-dashboard"></div>
+    </section>
+
+    <!-- VIEW 4: TRỌNG TÂM & CẤU TRÚC -->
+    <section id="view-summary" class="hidden">
+      <div class="matrix-card">
+        <h2>Cấu trúc Đề thi thử Cuối kì I — Lịch Sử 10</h2>
+        <p style="color: var(--text-muted); margin-bottom: 1rem; font-size: 0.9rem;">
+          Phạm vi ôn tập: Chủ đề 3 (Bài 4, Bài 5) &amp; Chủ đề 4 (Bài 6) — Năm học 2026 – 2027
+        </p>
+        <div class="data-table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>TT</th>
+                <th>Nội dung / Bài học</th>
+                <th>Ngân hàng Đề cương</th>
+                <th>Phần I: TNKQ (0,25đ/câu)</th>
+                <th>Phần II: Đúng / Sai (1,0đ/câu)</th>
+                <th>Phần III: Tự luận</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>1</td>
+                <td style="text-align:left;"><strong>Bài 4.</strong> Khái niệm văn minh. Một số nền văn minh phương Đông thời cổ - trung đại</td>
+                <td>23 câu TN</td>
+                <td>5 câu (1,25đ)</td>
+                <td>—</td>
+                <td>—</td>
+              </tr>
+              <tr>
+                <td>2</td>
+                <td style="text-align:left;"><strong>Bài 5.</strong> Một số nền văn minh phương Tây thời cổ - trung đại</td>
+                <td>7 câu TN · 2 câu Đ/S · 3 câu TL</td>
+                <td>2 câu (0,50đ)</td>
+                <td>1 – 2 câu</td>
+                <td>Câu 1, 2, 3</td>
+              </tr>
+              <tr>
+                <td>3</td>
+                <td style="text-align:left;"><strong>Bài 6.</strong> Các cuộc cách mạng công nghiệp thời cận đại</td>
+                <td>20 câu TN · 4 câu Đ/S · 3 câu TL</td>
+                <td>5 câu (1,25đ)</td>
+                <td>2 – 3 câu</td>
+                <td>Câu 4, 5, 6</td>
+              </tr>
+              <tr style="font-weight:700; background:#fff7ed;">
+                <td colspan="2">Tổng đề thi thử trên web</td>
+                <td>50 TN · 6 Đ/S · 6 TL</td>
+                <td>12 câu (3,0đ)</td>
+                <td>4 câu / 16 ý (4,0đ)</td>
+                <td>3,0đ (ôn riêng ở tab Tự luận)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-source">Thang điểm Phần II (Đúng/Sai) theo quy chuẩn Bộ GD&amp;ĐT: Đúng 1 ý = 0,1đ · 2 ý = 0,25đ · 3 ý = 0,5đ · 4 ý = 1,0đ.</p>
+      </div>
+
+      <div class="matrix-card">
+        <h2>So sánh nhanh: Các nền văn minh phương Đông &amp; phương Tây</h2>
+        <div class="data-table-wrap" style="margin-top:0.75rem;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Nền văn minh</th>
+                <th>Cơ sở / Lưu vực</th>
+                <th>Chữ viết &amp; Chữ số</th>
+                <th>Thành tựu tiêu biểu</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Ai Cập cổ đại</strong></td>
+                <td>Sông Nin</td>
+                <td>Chữ tượng hình (trên giấy pa-pi-rút); hệ thập tiến vị; số π ≈ 3,1416</td>
+                <td style="text-align:left;">Kim tự tháp Kê-ốp, Tượng Nhân sư, tục ướp xác, sùng bái tự nhiên</td>
+              </tr>
+              <tr>
+                <td><strong>Trung Quốc cổ - trung đại</strong></td>
+                <td>Hoàng Hà &amp; Trường Giang</td>
+                <td>Giáp cốt văn (trên mai rùa, xương thú); Tổ Xung Chi tính π đến 7 chữ số thập phân</td>
+                <td style="text-align:left;">4 phát minh kĩ thuật (giấy, in, la bàn, thuốc súng), lịch thời Thương (thêm tháng nhuận), <em>Bản thảo cương mục</em></td>
+              </tr>
+              <tr>
+                <td><strong>Ấn Độ cổ - trung đại</strong></td>
+                <td>Sông Ấn &amp; sông Hằng</td>
+                <td>Chữ Bra-mi, chữ Phạn; sáng tạo 10 chữ số (0–9)</td>
+                <td style="text-align:left;">Quê hương Hin-đu giáo và Phật giáo; Đỉnh trụ cột đá A-sô-ca (quốc huy Ấn Độ)</td>
+              </tr>
+              <tr>
+                <td><strong>Hy Lạp - La Mã cổ đại</strong></td>
+                <td>Địa Trung Hải</td>
+                <td>Hệ chữ cái A, B, C (La-tinh) và chữ số La Mã (I, II, III…)</td>
+                <td style="text-align:left;">Sử thi <em>I-li-át, Ô-đi-xê</em>; Sử gia Hê-rô-đốt, Tuy-xi-dít; Đền Pác-tê-nông, Đấu trường Cô-li-dê; Dương lịch (365 ngày ¼); Đại hội Ô-lim-píc (776 TCN); Cơ Đốc giáo</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="matrix-card">
+        <h2>So sánh nhanh: Hai cuộc Cách mạng công nghiệp thời cận đại</h2>
+        <div class="data-table-wrap" style="margin-top:0.75rem;">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Tiêu chí</th>
+                <th>Cách mạng công nghiệp lần thứ nhất</th>
+                <th>Cách mạng công nghiệp lần thứ hai</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>Thời gian &amp; Khởi đầu</strong></td>
+                <td>Giữa thế kỉ XVIII – giữa thế kỉ XIX · Khởi đầu tại <strong>Anh</strong></td>
+                <td>Giữa thế kỉ XIX – đầu thế kỉ XX · Khởi đầu tại <strong>Mỹ, Đức</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Đặc trưng sản xuất</strong></td>
+                <td>Chuyển từ lao động thủ công sang <strong>cơ khí hóa</strong></td>
+                <td>Chuyển từ cơ khí hóa sang <strong>điện khí hóa</strong></td>
+              </tr>
+              <tr>
+                <td><strong>Thành tựu tiêu biểu</strong></td>
+                <td style="text-align:left;">Máy kéo sợi Gien-ni (Giêm Ha-gri-vơ, 1764); Máy hơi nước (Giêm Oát, 1784); Đầu máy xe lửa (Tơ-re-vi-thích, 1804); Tàu thủy hơi nước (Phơn-tơn, 1807)</td>
+                <td style="text-align:left;">Động cơ điện (Pha-ra-đây, 1821); Bóng đèn sợi đốt (Ê-đi-xơn, 1879); Điện xoay chiều (Tét-la); Động cơ đốt trong; Ô tô phổ biến (Hen-ri Pho); Máy bay (anh em nhà Rai, 1903); Lò cao luyện kim</td>
+              </tr>
+              <tr>
+                <td><strong>Tác động xã hội</strong></td>
+                <td colspan="2" style="text-align:left;">Hình thành nhiều trung tâm công nghiệp, thành thị đông dân; hình thành 2 giai cấp đối kháng là <strong>tư sản</strong> và <strong>vô sản</strong>, làm nảy sinh phong trào đấu tranh của giai cấp công nhân.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="data.js?v=1"></script>
+  <script src="app.js?v=1"></script>
+</body>
+</html>
